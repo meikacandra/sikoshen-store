@@ -252,74 +252,105 @@ export default function CekKombinasi() {
             </p>
           ) : result ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {!result.known && (
-                <div
-                  role="alert"
-                  style={{
-                    padding: '14px 16px',
-                    borderRadius: '10px',
-                    background: '#FFF4EA',
-                    border: '1px solid #FDBA74',
-                    color: '#9A3412',
-                    fontSize: '13.5px',
-                    lineHeight: 1.55,
-                  }}
-                >
-                  <strong>Peringatan varian belum dikenal:</strong>{' '}
-                  {result.warning ?? 'Varian belum pernah terlihat saat pelatihan model; hasil tidak dapat diandalkan (~50%).'}
+              {!result.known ? (
+                <>
+                  <div
+                    role="status"
+                    style={{
+                      padding: '16px 18px',
+                      borderRadius: '10px',
+                      background: '#FFF4EA',
+                      border: '1px solid #FDBA74',
+                      color: '#7C2D12',
+                      fontSize: '14px',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    <div style={{ fontSize: '22px', fontWeight: 700, color: '#9A3412', marginBottom: '6px' }}>
+                      Belum bisa diperkirakan
+                    </div>
+                    {result.product_known ? (
+                      <>Varian <strong>“{effectiveVarian}”</strong> belum pernah dijual, sehingga model belum mengenal warnanya.</>
+                    ) : (
+                      <>Jenis produk ini belum pernah ada saat model dilatih.</>
+                    )}{' '}
+                    Untuk warna baru, semua informasi warna di model bernilai kosong, jadi model hanya melihat jenis produk dan ukuran.
+                    Hasilnya akan <strong>sama untuk nama varian apa pun</strong>, dan pada pengujian penelitian akurasinya hanya{' '}
+                    <strong>49,7%</strong> (setara menebak). Karena itu peluangnya tidak ditampilkan.
+                  </div>
+                  {result.product_known && result.avg_size !== null && result.avg_size !== undefined && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        background: '#F1F5F9',
+                        color: '#334155',
+                        fontSize: '13.5px',
+                        lineHeight: 1.55,
+                      }}
+                    >
+                      <strong>Sebagai gambaran saja</strong> (bukan peluang warna ini): ukuran {ukuran} pada {produk} rata-rata{' '}
+                      <strong>{avgUkuran}</strong> pada warna yang sudah pernah dijual, artinya ukuran ini{' '}
+                      {result.avg_size >= 0.5 ? 'umumnya laku' : 'umumnya lambat'}. Warna tidak ikut dinilai, padahal warna adalah faktor
+                      paling berpengaruh.
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                {result.known && result.in_training_master && (
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      background: '#F1F5F9',
+                      color: '#334155',
+                      fontSize: '13px',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Kombinasi ini sudah pernah dijual
+                    {result.actual_label ? <> (label sebenarnya: <strong>{result.actual_label}</strong>)</> : null}. Peluang di bawah
+                    dinilai oleh model yang <strong>tidak melihat SKU ini</strong> saat dilatih (out-of-fold), sehingga sama dengan
+                    angka di Peta Pola dan tidak bias ke jawabannya sendiri.
+                  </div>
+                )}
+
+                {result.known && !result.in_training_master && (
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      background: '#EFF4FF',
+                      color: '#1E40AF',
+                      fontSize: '13px',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Kombinasi ukuran ini belum pernah dijual sebelumnya — peluang dihitung langsung oleh <code>ModelSikoshen.peluang_fast()</code> dari pola varian & ukuran.
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', flexWrap: 'wrap' }}>
+                  <span style={{ fontWeight: 700, fontSize: '52px', lineHeight: 1, color: warna, fontVariantNumeric: 'tabular-nums' }}>
+                    {pTxt}
+                  </span>
+                  <span style={{ fontSize: '18px', fontWeight: 600, color: warna }}>{kat}</span>
                 </div>
+
+                <div>
+                  <div aria-hidden="true" style={{ height: '12px', borderRadius: '999px', background: '#ECEEF0', overflow: 'hidden' }}>
+                    <div style={{ height: '12px', borderRadius: '999px', background: warna, width: bar }}></div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#5B6670', marginTop: '6px' }}>
+                    <span>0 · cenderung lambat</span>
+                    <span>0,5</span>
+                    <span>1 · cenderung laku</span>
+                  </div>
+                </div>
+
+                </>
               )}
-
-              {result.known && result.in_training_master && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    background: '#F1F5F9',
-                    color: '#334155',
-                    fontSize: '13px',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Kombinasi ini sudah pernah dijual
-                  {result.actual_label ? <> (label sebenarnya: <strong>{result.actual_label}</strong>)</> : null}. Peluang di bawah
-                  dinilai oleh model yang <strong>tidak melihat SKU ini</strong> saat dilatih (out-of-fold), sehingga sama dengan
-                  angka di Peta Pola dan tidak bias ke jawabannya sendiri.
-                </div>
-              )}
-
-              {result.known && !result.in_training_master && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    background: '#EFF4FF',
-                    color: '#1E40AF',
-                    fontSize: '13px',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Kombinasi ukuran ini belum pernah dijual sebelumnya — peluang dihitung langsung oleh <code>ModelSikoshen.peluang_fast()</code> dari pola varian & ukuran.
-                </div>
-              )}
-
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '14px', flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 700, fontSize: '52px', lineHeight: 1, color: warna, fontVariantNumeric: 'tabular-nums' }}>
-                  {pTxt}
-                </span>
-                <span style={{ fontSize: '18px', fontWeight: 600, color: warna }}>{kat}</span>
-              </div>
-
-              <div>
-                <div aria-hidden="true" style={{ height: '12px', borderRadius: '999px', background: '#ECEEF0', overflow: 'hidden' }}>
-                  <div style={{ height: '12px', borderRadius: '999px', background: warna, width: bar }}></div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#5B6670', marginTop: '6px' }}>
-                  <span>0 · cenderung lambat</span>
-                  <span>0,5</span>
-                  <span>1 · cenderung laku</span>
-                </div>
-              </div>
 
               <p style={{ margin: 0, padding: '14px', borderRadius: '10px', background: '#F5F6F4', fontSize: '15px', lineHeight: 1.55, color: '#17212B' }}>
                 <strong>Saran:</strong> {saran}
