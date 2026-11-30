@@ -59,6 +59,8 @@ export interface MonthlySalesPoint {
   denim: number
   tjb: number
   totals?: Record<string, number>
+  /** Barang masuk per produk (data baru); tidak ada pada riwayat lama. */
+  masuk?: Record<string, number>
   ramadan: boolean
 }
 
@@ -199,6 +201,7 @@ export interface PeluangFastResponse {
   known: boolean
   product_known: boolean
   variant_known: boolean
+  variant_other_products?: string[]
   in_training_master: boolean
   /** 'out_of_fold' untuk SKU yang sudah dijual (sama dengan Peta Pola), 'model' untuk kombinasi baru. */
   probability_source?: 'out_of_fold' | 'model'

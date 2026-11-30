@@ -287,6 +287,10 @@ def summarize_daily_history(daily, ramadan, file_summaries):
              .sum()
              .unstack(fill_value=0)
              .reindex(semua_bulan, fill_value=0))
+    pivot_masuk = (tmp.groupby(["Bulan", "Jenis_Produk"])["Barang_Masuk"]
+                   .sum()
+                   .unstack(fill_value=0)
+                   .reindex(semua_bulan, fill_value=0))
 
     monthly_sales = []
     for b in semua_bulan:
@@ -295,12 +299,15 @@ def summarize_daily_history(daily, ramadan, file_summaries):
         denim = int(round(float(row_vals.get("Kemeja Denim", 0.0))))
         tjb = int(round(float(row_vals.get("Tony Jack Biasa", 0.0))))
         totals = {str(col): int(round(float(val))) for col, val in row_vals.items()}
+        masuk_vals = pivot_masuk.loc[b] if b in pivot_masuk.index else pd.Series(dtype=float)
+        masuk = {str(col): int(round(float(val))) for col, val in masuk_vals.items()}
         monthly_sales.append({
             "ym": str(b),
             "ihu": ihu,
             "denim": denim,
             "tjb": tjb,
             "totals": totals,
+            "masuk": masuk,
             "ramadan": bool(kalender.loc[b, "Porsi_Ramadan"] > 0),
         })
 

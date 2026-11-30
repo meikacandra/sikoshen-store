@@ -103,7 +103,7 @@ export default function CekKombinasi() {
   const labelAsli = result?.actual_label ?? null
   const saran =
     result && !result.known
-      ? 'Varian ini belum pernah terlihat saat pelatihan model. Lakukan uji pasar dalam jumlah kecil terlebih dahulu sebelum memesan stok besar.'
+      ? 'Varian ini belum pernah dijual pada produk ini. Lakukan uji pasar dalam jumlah kecil terlebih dahulu sebelum memesan stok besar.'
       : labelAsli === 'Fast-Moving' && pVal < 0.5
         ? 'Pengecualian yang baik: penjualannya tinggi walaupun kombinasi seperti ini biasanya lambat. Pertahankan stoknya.'
         : labelAsli === 'Slow-Moving' && pVal >= 0.5
@@ -269,14 +269,27 @@ export default function CekKombinasi() {
                     <div style={{ fontSize: '22px', fontWeight: 700, color: '#9A3412', marginBottom: '6px' }}>
                       Belum bisa diperkirakan
                     </div>
-                    {result.product_known ? (
-                      <>Varian <strong>“{effectiveVarian}”</strong> belum pernah dijual, sehingga model belum mengenal warnanya.</>
+                    {!result.product_known ? (
+                      <>
+                        Jenis produk ini belum pernah ada saat model dilatih, sehingga hasilnya tidak dapat diandalkan. Karena itu
+                        peluangnya tidak ditampilkan.
+                      </>
+                    ) : result.variant_other_products && result.variant_other_products.length > 0 ? (
+                      <>
+                        Varian <strong>“{effectiveVarian}”</strong> hanya pernah dijual pada{' '}
+                        <strong>{result.variant_other_products.join(', ')}</strong>, belum pernah pada <strong>{produk}</strong>. Setiap
+                        varian di data hanya muncul pada satu jenis produk, jadi model tidak pernah belajar apakah warna ini juga laku
+                        di produk lain. Kombinasi ini diperlakukan seperti <strong>varian baru</strong> (akurasi penelitian hanya{' '}
+                        <strong>49,7%</strong>, setara menebak). Karena itu peluangnya tidak ditampilkan.
+                      </>
                     ) : (
-                      <>Jenis produk ini belum pernah ada saat model dilatih.</>
-                    )}{' '}
-                    Untuk warna baru, semua informasi warna di model bernilai kosong, jadi model hanya melihat jenis produk dan ukuran.
-                    Hasilnya akan <strong>sama untuk nama varian apa pun</strong>, dan pada pengujian penelitian akurasinya hanya{' '}
-                    <strong>49,7%</strong> (setara menebak). Karena itu peluangnya tidak ditampilkan.
+                      <>
+                        Varian <strong>“{effectiveVarian}”</strong> belum pernah dijual, sehingga model belum mengenal warnanya. Untuk
+                        warna baru, semua informasi warna di model bernilai kosong, jadi model hanya melihat jenis produk dan ukuran.
+                        Hasilnya akan <strong>sama untuk nama varian apa pun</strong>, dan pada pengujian penelitian akurasinya hanya{' '}
+                        <strong>49,7%</strong> (setara menebak). Karena itu peluangnya tidak ditampilkan.
+                      </>
+                    )}
                   </div>
                   {result.product_known && result.avg_size !== null && result.avg_size !== undefined && (
                     <div

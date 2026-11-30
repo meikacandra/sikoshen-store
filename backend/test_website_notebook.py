@@ -155,6 +155,16 @@ class NotebookParity(_ApiTestBase):
                 self.assertIsNotNone(unseen_var_res["warning"])
                 self.assertIn("belum pernah", unseen_var_res["warning"].lower())
 
+                # Varian milik produk lain (ash gray hanya ada di Iron Head) = varian baru bagi Tony Jack.
+                cross_res = client.get("/api/model/peluang-fast", params={
+                    "produk": "Tony Jack Biasa", "varian": "ash gray", "ukuran": "30"
+                }).json()
+                self.assertTrue(cross_res["product_known"])
+                self.assertFalse(cross_res["variant_known"])
+                self.assertFalse(cross_res["known"])
+                self.assertEqual(cross_res["variant_other_products"], ["Iron Head Ultimate"])
+                self.assertIn("Iron Head Ultimate", cross_res["warning"])
+
     def test_csv_missing_monthly_data_and_fractional_averages(self):
         """CSV dengan bulan hilang (jeda > 7 hari) dan rata-rata pecahan diproses tanpa galat tipe angka."""
         # Bangun data integer harian: 2025-01 s.d. 2025-07, namun seluruh 2025-04 hilang (jeda 30 hari).

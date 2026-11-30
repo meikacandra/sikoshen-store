@@ -373,11 +373,19 @@ def peluang_fast(produk: str, varian: str, ukuran: str):
     except (ValueError, OverflowError) as err:
         raise HTTPException(422, "Ukuran belum dikenali model. Gunakan angka atau M sampai XXXXL.") from err
 
+    records = _master_records(model)
     product_known = f"Produk_{produk_clean}" in model.fitur_klasifikasi
-    variant_known = f"Varian_{varian_clean}" in model.fitur_klasifikasi
+    # Varian dianggap dikenal hanya jika pernah dijual pada PRODUK YANG SAMA. Setiap varian di data hanya
+    # muncul pada satu jenis produk, jadi model tidak pernah belajar pola warna antarproduk
+    # (mis. ash gray milik Iron Head tidak berlaku untuk Tony Jack) -> diperlakukan sebagai varian baru.
+    variant_known = f"Varian_{varian_clean}" in model.fitur_klasifikasi and any(
+        str(r["Jenis_Produk"]) == produk_clean and str(r["Varian"]) == varian_clean for r in records
+    )
+    variant_other_products = sorted(
+        {str(r["Jenis_Produk"]) for r in records if str(r["Varian"]) == varian_clean} - {produk_clean}
+    )
     known = product_known and variant_known
 
-    records = _master_records(model)
     sold = [
         r for r in records
         if str(r["Jenis_Produk"]) == produk_clean
@@ -410,6 +418,12 @@ def peluang_fast(produk: str, varian: str, ukuran: str):
     warning = None
     if not product_known:
         warning = f'Jenis produk "{produk_clean}" belum pernah ada saat model dilatih; hasil prediksi tidak dapat diandalkan.'
+    elif not variant_known and variant_other_products:
+        warning = (
+            f'Varian "{varian_clean}" hanya pernah dijual pada {", ".join(variant_other_products)}, '
+            f"belum pernah pada {produk_clean}. Model tidak dapat memindahkan pola varian antarproduk, "
+            "sehingga kombinasi ini diperlakukan sebagai varian baru dan hasilnya tidak dapat diandalkan."
+        )
     elif not variant_known:
         warning = (
             f'Varian "{varian_clean}" belum pernah terlihat saat pelatihan model. '
@@ -421,6 +435,7 @@ def peluang_fast(produk: str, varian: str, ukuran: str):
         "known": known,
         "product_known": product_known,
         "variant_known": variant_known,
+        "variant_other_products": variant_other_products,
         "in_training_master": in_training_master,
         "probability_source": probability_source,
         "actual_label": str(sold[0]["Label"]) if sold else None,
@@ -500,6 +515,16 @@ def model_master():
     with closing(database(DB_PATH)) as conn:
         monthly_sales = read_meta(conn, "monthly_sales")
         validation = read_meta(conn, "validation")
+        # Data lama (sebelum grafik interaktif) belum menyimpan barang masuk per bulan:
+        # hitung ulang sekali dari cache harian lalu simpan.
+        if monthly_sales and "masuk" not in monthly_sales[0] and daily_cache_path().exists():
+            try:
+                daily = pd.read_pickle(daily_cache_path())
+                _, monthly_sales = summarize_daily_history(daily, model.ramadan, [])
+                save_meta(conn, "monthly_sales", monthly_sales)
+                conn.commit()
+            except Exception as err:  # grafik tetap tampil dengan data lama
+                print(f"[sikoshen] gagal memperbarui monthly_sales: {err}")
         restore_info = read_restore_info(conn)
         active_revision = get_active_revision(conn)
     return {
